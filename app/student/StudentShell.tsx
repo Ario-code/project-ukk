@@ -9,13 +9,12 @@ import {
   FileUp,
   LayoutGrid,
   LogOut,
-  Trophy,
   UserCircle2,
   type LucideIcon,
 } from "lucide-react";
 
 type StudentShellProps = {
-  active: "dashboard" | "materi" | "assessment" | "upload" | "grades" | "profile";
+  active: "dashboard" | "materi" | "assessment" | "upload";
   children: ReactNode;
 };
 
@@ -26,18 +25,31 @@ const navigation: NavItem[] = [
   { key: "materi", icon: BookOpenText, label: "Materi", href: "/student/materi" },
   { key: "assessment", icon: ClipboardCheck, label: "Assessment", href: "/student/assessment" },
   { key: "upload", icon: FileUp, label: "Upload Project & Tugas", href: "/student/upload" },
-  { key: "grades", icon: Trophy, label: "Grades", href: "/student/grades" },
-  { key: "profile", icon: UserCircle2, label: "Profile", href: "/student/profile" },
 ];
 
 export default function StudentShell({ active, children }: StudentShellProps) {
   const router = useRouter();
-  const [user, setUser] = useState<{ name: string; role: string } | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [user, setUser] = useState<{
+    name: string;
+    email: string;
+    role: string;
+  } | null>(null);
+  const [profile, setProfile] = useState<{
+    nis: string | null;
+    className: string | null;
+    major: string | null;
+    homeroomTeacher: string | null;
+  } | null>(null);
 
   useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => r.json())
-      .then((d) => d.success && setUser(d.user))
+      .then((d) => {
+        if (!d.success) return;
+        setUser(d.user);
+        setProfile(d.profile);
+      })
       .catch(() => {});
   }, []);
 
@@ -85,11 +97,23 @@ export default function StudentShell({ active, children }: StudentShellProps) {
         </aside>
 
         <div className="min-w-0 flex-1">
-          <header className="flex min-h-16 items-center justify-between border-b border-[#d4d8df] bg-white px-4 sm:px-7">
+          <header className="relative flex min-h-16 items-center justify-between border-b border-[#d4d8df] bg-white px-4 sm:px-7">
             <div><p className="text-[11px] font-medium text-[#706f70]">Akademik Sekolah / Murid</p><p className="mt-1 text-sm font-semibold text-[#353536]">{navigation.find((item) => item.key === active)?.label}</p></div>
             <div className="flex items-center gap-3">
               <div className="hidden text-right leading-tight sm:block"><p className="text-xs font-semibold">{user?.name ?? "..."}</p><p className="mt-1 text-[10px] text-[#706f70]">Murid</p></div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ebedf1] text-xs font-bold text-[#353536]">{initials}</div>
+              <button type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-label="Buka profil murid" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ebedf1] text-xs font-bold text-[#353536] ring-offset-2 transition hover:ring-2 hover:ring-[#d4d8df]">{initials}</button>
+              {profileOpen && (
+                <div className="absolute right-16 top-[58px] z-50 w-[280px] rounded-lg border border-[#d4d8df] bg-white p-4 shadow-[0_16px_40px_rgba(53,53,54,0.16)]">
+                  <div className="border-b border-[#ebedf1] pb-3"><p className="text-sm font-bold text-[#353536]">{user?.name ?? "Murid"}</p><p className="mt-1 text-xs text-[#706f70]">Murid</p></div>
+                  <dl className="mt-3 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-4"><dt className="text-[#706f70]">Email</dt><dd className="max-w-[170px] break-all text-right font-semibold text-[#353536]">{user?.email ?? "-"}</dd></div>
+                    {profile?.nis && <div className="flex justify-between gap-4"><dt className="text-[#706f70]">NIS</dt><dd className="font-semibold text-[#353536]">{profile.nis}</dd></div>}
+                    <div className="flex justify-between gap-4"><dt className="text-[#706f70]">Kelas</dt><dd className="font-semibold text-[#353536]">{profile?.className ?? "-"}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-[#706f70]">Jurusan</dt><dd className="font-semibold text-[#353536]">{profile?.major ?? "-"}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-[#706f70]">Wali kelas</dt><dd className="text-right font-semibold text-[#353536]">{profile?.homeroomTeacher ?? "-"}</dd></div>
+                  </dl>
+                </div>
+              )}
               <span className="h-7 border-l border-[#d4d8df]" />
               <button type="button" onClick={handleLogout} aria-label="Keluar" title="Keluar" className="flex h-9 w-9 items-center justify-center rounded-lg text-[#706f70] hover:bg-[#ebedf1] hover:text-[#080808]"><LogOut size={17} /></button>
             </div>

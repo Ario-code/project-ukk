@@ -43,6 +43,10 @@ export async function middleware(request: NextRequest) {
     }
 
     if (pathname.startsWith("/student")) {
+      if (pathname === "/student/grades" || pathname === "/student/profile") {
+        return NextResponse.redirect(new URL("/student", request.url));
+      }
+
       const allowedStudentRoles = ["murid", "guru", "kepsek"];
       if (role === "kepsek") return NextResponse.redirect(new URL("/kepsek", request.url));
       if (role === "wakakurikulum") return NextResponse.redirect(new URL("/kurikulum", request.url));

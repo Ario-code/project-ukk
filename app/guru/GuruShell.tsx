@@ -20,11 +20,21 @@ const navigation: NavItem[] = [
 export default function GuruShell({ children }: GuruShellProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const [user, setUser] = useState<{ name: string } | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+  const [profile, setProfile] = useState<{
+    subject: string | null;
+    major: string | null;
+    homeroomClasses: { name: string; major: string }[];
+  } | null>(null);
   useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => r.json())
-      .then((d) => d.success && setUser(d.user))
+      .then((d) => {
+        if (!d.success) return;
+        setUser(d.user);
+        setProfile(d.profile);
+      })
       .catch(() => {});
   }, []);
 
@@ -64,9 +74,9 @@ export default function GuruShell({ children }: GuruShellProps) {
         </aside>
 
         <div className="min-w-0 flex-1">
-          <header className="flex min-h-16 items-center justify-between border-b border-[#d4d8df] bg-white px-4 sm:px-7">
+          <header className="relative flex min-h-16 items-center justify-between border-b border-[#d4d8df] bg-white px-4 sm:px-7">
             <div><p className="text-[11px] font-medium text-[#706f70]">Akademik Sekolah / Guru</p><p className="mt-1 text-sm font-semibold text-[#353536]">{navigation.find((item) => item.href === pathname)?.label ?? "Portal Guru"}</p></div>
-            <div className="flex items-center gap-3"><div className="hidden text-right leading-tight sm:block"><p className="text-xs font-semibold">{user?.name ?? "Guru"}</p><p className="mt-1 text-[10px] text-[#706f70]">Pengajar</p></div><div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ebedf1] text-xs font-bold text-[#353536]">{initials}</div><span className="h-7 border-l border-[#d4d8df]" /><button type="button" onClick={handleLogout} aria-label="Keluar" title="Keluar" className="flex h-9 w-9 items-center justify-center rounded-lg text-[#706f70] hover:bg-[#ebedf1] hover:text-[#080808]"><LogOut size={17} /></button></div>
+            <div className="flex items-center gap-3"><div className="hidden text-right leading-tight sm:block"><p className="text-xs font-semibold">{user?.name ?? "Guru"}</p><p className="mt-1 text-[10px] text-[#706f70]">Pengajar</p></div><button type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-label="Buka profil guru" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ebedf1] text-xs font-bold text-[#353536] ring-offset-2 transition hover:ring-2 hover:ring-[#d4d8df]">{initials}</button>{profileOpen && (<div className="absolute right-16 top-[58px] z-50 w-[280px] rounded-lg border border-[#d4d8df] bg-white p-4 shadow-[0_16px_40px_rgba(53,53,54,0.16)]"><div className="border-b border-[#ebedf1] pb-3"><p className="text-sm font-bold text-[#353536]">{user?.name ?? "Guru"}</p><p className="mt-1 text-xs text-[#706f70]">Guru</p></div><dl className="mt-3 space-y-2.5 text-xs"><div className="flex items-start justify-between gap-4"><dt className="text-[#706f70]">Email</dt><dd className="max-w-[170px] break-all text-right font-semibold text-[#353536]">{user?.email ?? "-"}</dd></div><div className="flex justify-between gap-4"><dt className="text-[#706f70]">Mata pelajaran</dt><dd className="text-right font-semibold text-[#353536]">{profile?.subject ?? "-"}</dd></div><div className="flex justify-between gap-4"><dt className="text-[#706f70]">Jurusan</dt><dd className="text-right font-semibold text-[#353536]">{profile?.major ?? "-"}</dd></div>{profile?.homeroomClasses?.length ? <div><dt className="text-[#706f70]">Wali kelas</dt><dd className="mt-1 space-y-1 text-right font-semibold text-[#353536]">{profile.homeroomClasses.map((item) => <p key={item.name}>{item.name} - {item.major}</p>)}</dd></div> : null}</dl></div>)}<span className="h-7 border-l border-[#d4d8df]" /><button type="button" onClick={handleLogout} aria-label="Keluar" title="Keluar" className="flex h-9 w-9 items-center justify-center rounded-lg text-[#706f70] hover:bg-[#ebedf1] hover:text-[#080808]"><LogOut size={17} /></button></div>
           </header>
 
           <div className="px-4 py-6 sm:px-7 sm:py-8 lg:px-9">{children}</div>
